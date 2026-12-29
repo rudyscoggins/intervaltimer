@@ -5,6 +5,7 @@ import { IntervalTimer } from '@/types';
 import TimerList from '@/components/TimerList';
 import TimerForm from '@/components/TimerForm';
 import TimerPlayer from '@/components/TimerPlayer';
+import { DEFAULT_TIMERS } from '@/presets';
 
 export default function Home() {
   const [timers, setTimers] = useState<IntervalTimer[]>([]);
@@ -16,14 +17,40 @@ export default function Home() {
 
   useEffect(() => {
     setIsMounted(true);
+    let parsedTimers: IntervalTimer[] = [];
     const saved = localStorage.getItem('interval-timers');
     if (saved) {
       try {
-        setTimers(JSON.parse(saved));
+        parsedTimers = JSON.parse(saved);
       } catch (e) {
         console.error('Failed to parse saved timers', e);
       }
     }
+
+    let seededIds: string[] = [];
+    const savedSeeded = localStorage.getItem('seeded-preset-ids');
+    if (savedSeeded) {
+      try {
+        seededIds = JSON.parse(savedSeeded);
+      } catch (e) {
+        console.error('Failed to parse seeded preset IDs', e);
+      }
+    }
+
+    const newPresets = DEFAULT_TIMERS.filter(
+      (preset) => !seededIds.includes(preset.id) && !parsedTimers.some((t) => t.id === preset.id)
+    );
+    if (newPresets.length > 0) {
+      parsedTimers = [...parsedTimers, ...newPresets];
+      localStorage.setItem('interval-timers', JSON.stringify(parsedTimers));
+    }
+    const updatedSeededIds = Array.from(new Set([...seededIds, ...DEFAULT_TIMERS.map((p) => p.id)]));
+    if (updatedSeededIds.length !== seededIds.length) {
+      localStorage.setItem('seeded-preset-ids', JSON.stringify(updatedSeededIds));
+    }
+
+    setTimers(parsedTimers);
+
     const savedBroMode = localStorage.getItem('bro-mode');
     if (savedBroMode) {
       setBroMode(savedBroMode === 'true');

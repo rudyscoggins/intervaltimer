@@ -1,3 +1,9 @@
+export interface TimerStep {
+  phase: 'warmup' | 'exercise' | 'rest';
+  duration: number; // in seconds
+  label?: string;
+}
+
 export interface IntervalTimer {
   id: string;
   name: string;
@@ -6,6 +12,8 @@ export interface IntervalTimer {
   exerciseTime: number; // in seconds
   restTime: number; // in seconds
   loops: number;
+  steps?: TimerStep[];
+  description?: string;
 }
 
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'finished';

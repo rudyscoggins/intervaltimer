@@ -49,8 +49,14 @@ export default function TimerList({ timers, onStart, onEdit, onDelete, onAdd }: 
                   </span>
                 </div>
                 <p className="text-sm text-gray-600">
-                  {timer.warmup > 0 && `Warmup: ${timer.warmup}s | `}
-                  {timer.reps} reps × {timer.exerciseTime}s exercise, {timer.restTime}s rest | {timer.loops} loops
+                  {timer.steps && timer.steps.length > 0
+                    ? timer.description || `Custom flow • ${timer.steps.length} steps`
+                    : (
+                      <>
+                        {timer.warmup > 0 && `Warmup: ${timer.warmup}s | `}
+                        {timer.reps} reps × {timer.exerciseTime}s exercise, {timer.restTime}s rest | {timer.loops} loops
+                      </>
+                    )}
                 </p>
               </div>
               <div className="flex space-x-2">

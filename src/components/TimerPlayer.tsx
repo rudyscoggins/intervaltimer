@@ -11,13 +11,38 @@ interface TimerPlayerProps {
 }
 
 export default function TimerPlayer({ timer, broMode, onClose }: TimerPlayerProps) {
+  const customSteps = timer.steps && timer.steps.length > 0 ? timer.steps : null;
   const [status, setStatus] = useState<TimerStatus>('running');
-  const [phase, setPhase] = useState<TimerPhase>(timer.warmup > 0 ? 'warmup' : 'exercise');
+  const [stepIndex, setStepIndex] = useState(0);
+  const [phase, setPhase] = useState<TimerPhase>(
+    customSteps ? customSteps[0].phase : (timer.warmup > 0 ? 'warmup' : 'exercise')
+  );
   const [currentLoop, setCurrentLoop] = useState(1);
   const [currentRep, setCurrentRep] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(timer.warmup > 0 ? timer.warmup : timer.exerciseTime);
+  const [timeLeft, setTimeLeft] = useState(
+    customSteps ? customSteps[0].duration : (timer.warmup > 0 ? timer.warmup : timer.exerciseTime)
+  );
 
   const handleNextPhase = useCallback(() => {
+    if (customSteps) {
+      const nextIndex = stepIndex + 1;
+      if (nextIndex < customSteps.length) {
+        const nextStep = customSteps[nextIndex];
+        if (nextStep.phase === 'exercise') {
+          playNextExercise(broMode);
+        } else {
+          playBeep();
+        }
+        setStepIndex(nextIndex);
+        setPhase(nextStep.phase);
+        setTimeLeft(nextStep.duration);
+      } else {
+        playBeep();
+        setStatus('finished');
+      }
+      return;
+    }
+
     if (phase === 'warmup') {
       playNextExercise(broMode);
       setPhase('exercise');
@@ -66,13 +91,15 @@ export default function TimerPlayer({ timer, broMode, onClose }: TimerPlayerProp
         setStatus('finished');
       }
     }
-  }, [phase, currentRep, currentLoop, timer, broMode]);
+  }, [phase, currentRep, currentLoop, timer, broMode, customSteps, stepIndex]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
 
     if (status === 'running' && timeLeft > 0) {
-      const totalPhaseTime = phase === 'warmup' ? timer.warmup : (phase === 'exercise' ? timer.exerciseTime : timer.restTime);
+      const totalPhaseTime = customSteps
+        ? customSteps[stepIndex].duration
+        : (phase === 'warmup' ? timer.warmup : (phase === 'exercise' ? timer.exerciseTime : timer.restTime));
       const halfwayPoint = Math.floor(totalPhaseTime / 2);
 
       if (phase === 'exercise' && timeLeft === halfwayPoint && totalPhaseTime > 1) {
@@ -90,7 +117,7 @@ export default function TimerPlayer({ timer, broMode, onClose }: TimerPlayerProp
     }
 
     return () => clearInterval(interval);
-  }, [status, timeLeft, handleNextPhase, phase, timer]);
+  }, [status, timeLeft, handleNextPhase, phase, timer, customSteps, stepIndex]);
 
   const togglePause = () => {
     setStatus((prev) => (prev === 'running' ? 'paused' : 'running'));
@@ -116,16 +143,29 @@ export default function TimerPlayer({ timer, broMode, onClose }: TimerPlayerProp
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 text-gray-600">
-          <div className="bg-gray-100 p-4 rounded-xl">
-            <p className="text-sm uppercase">Rep</p>
-            <p className="text-2xl font-bold">{currentRep} / {timer.reps}</p>
+        {customSteps ? (
+          <div className="grid grid-cols-2 gap-4 text-gray-600">
+            <div className="bg-gray-100 p-4 rounded-xl">
+              <p className="text-sm uppercase">Step</p>
+              <p className="text-2xl font-bold">{stepIndex + 1} / {customSteps.length}</p>
+            </div>
+            <div className="bg-gray-100 p-4 rounded-xl">
+              <p className="text-sm uppercase">Stage</p>
+              <p className="text-lg font-bold truncate">{customSteps[stepIndex].label || phase}</p>
+            </div>
           </div>
-          <div className="bg-gray-100 p-4 rounded-xl">
-            <p className="text-sm uppercase">Loop</p>
-            <p className="text-2xl font-bold">{currentLoop} / {timer.loops}</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 text-gray-600">
+            <div className="bg-gray-100 p-4 rounded-xl">
+              <p className="text-sm uppercase">Rep</p>
+              <p className="text-2xl font-bold">{currentRep} / {timer.reps}</p>
+            </div>
+            <div className="bg-gray-100 p-4 rounded-xl">
+              <p className="text-sm uppercase">Loop</p>
+              <p className="text-2xl font-bold">{currentLoop} / {timer.loops}</p>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex space-x-4">
           {status !== 'finished' && (

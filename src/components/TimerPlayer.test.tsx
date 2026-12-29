@@ -94,4 +94,53 @@ describe('TimerPlayer', () => {
 
     expect(screen.getByText(/workout complete/i)).toBeInTheDocument();
   });
+
+  it('plays custom step flow in sequence and completes', () => {
+    const customTimer: IntervalTimer = {
+      id: 'custom-1',
+      name: 'Custom Flow',
+      reps: 1,
+      warmup: 0,
+      exerciseTime: 4,
+      restTime: 2,
+      loops: 1,
+      steps: [
+        { phase: 'exercise', duration: 4, label: 'Hold 1' },
+        { phase: 'rest', duration: 2, label: 'Rest' },
+        { phase: 'exercise', duration: 3, label: 'Hold 2' },
+      ],
+    };
+
+    render(<TimerPlayer timer={customTimer} broMode={false} onClose={() => {}} />);
+
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByText('Hold 1')).toBeInTheDocument();
+
+    // Advance 4s -> transitions to Rest (2s)
+    for (let i = 0; i < 4; i++) {
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    expect(audioUtils.playBeep).toHaveBeenCalledTimes(1);
+
+    // Advance 2s -> transitions to Hold 2 (3s)
+    for (let i = 0; i < 2; i++) {
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(screen.getByText('Hold 2')).toBeInTheDocument();
+    expect(audioUtils.playNextExercise).toHaveBeenCalledTimes(1);
+
+    // Advance 3s -> completes workout
+    for (let i = 0; i < 3; i++) {
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+    expect(screen.getByText(/workout complete/i)).toBeInTheDocument();
+  });
 });

@@ -22,7 +22,7 @@ export default function TimerForm({ onSave, onCancel, initialData }: TimerFormPr
     console.log('Form submitted');
     try {
       const id = initialData?.id || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11));
-      const timerData = {
+      const timerData: IntervalTimer = {
         id,
         name,
         reps,
@@ -30,6 +30,8 @@ export default function TimerForm({ onSave, onCancel, initialData }: TimerFormPr
         exerciseTime,
         restTime,
         loops,
+        ...(initialData?.steps ? { steps: initialData.steps } : {}),
+        ...(initialData?.description ? { description: initialData.description } : {}),
       };
       console.log('Saving timer data:', timerData);
       onSave(timerData);

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import TimerList from './TimerList';
 import { IntervalTimer } from '@/types';
+import { DEFAULT_TIMERS } from '@/presets';
 import '@testing-library/jest-dom';
 
 const mockTimers: IntervalTimer[] = [
@@ -30,5 +31,20 @@ describe('TimerList', () => {
 
     expect(screen.getByText('Quick Workout')).toBeInTheDocument();
     expect(screen.getByText('30s')).toBeInTheDocument();
+  });
+
+  it('displays Nov 2026 Shoulder PT preset with 6m 50s total duration', () => {
+    render(
+      <TimerList
+        timers={DEFAULT_TIMERS}
+        onStart={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        onAdd={() => {}}
+      />
+    );
+
+    expect(screen.getByText('Nov 2026 Shoulder PT')).toBeInTheDocument();
+    expect(screen.getByText('6m 50s')).toBeInTheDocument();
   });
 });
